@@ -241,7 +241,8 @@ def build_songs():
         qq_url, netease_url = qq_urls(title, artist, meta)
 
         cover_remote = k.get("cover") or meta.get("cover") or ""
-        cover = cover_remote
+        cover_local = f"covers/{cover_stem(title, artist)}.webp"
+        cover = cover_local if (ROOT / cover_local).exists() else cover_remote
         songs.append(
             {
                 "id": f"{len(songs) + 1:03d}",

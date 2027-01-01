@@ -73,8 +73,8 @@
 | 摇滚 / 另类 | 52 |
 | 嘻哈 / R&B | 28 |
 | 原声 / ACG | 21 |
-| 纯音乐 | 4 |
 | 民谣 / 唱作 | 3 |
+| 纯音乐 | 4 |
 | 爵士 / 蓝调 | 1 |
 
 ## 其它网站
@@ -115,7 +115,8 @@
 ├── docs/                   # README 预览图
 └── tools/
     ├── fetch_metadata.py
-    └── build_site_data.py
+    ├── build_site_data.py
+    └── 更新歌单.py           # 一步到位更新并发布
 ```
 
 ## 本地运行
@@ -128,6 +129,17 @@ python3 -m http.server 8000
 直接双击 `index.html` 也能打开，但建议用本地服务器。
 
 ## 更新歌单
+
+一条命令搞定：抓元数据 → 下载封面 → 同步页面数字 → 提交并推送。
+
+```bash
+python3 tools/更新歌单.py                        # 用 data/playlist.csv 更新
+python3 tools/更新歌单.py ~/Downloads/新歌单.csv   # 直接换用新导出的 CSV
+```
+
+可用参数：`--no-push`（只提交不推送）、`--no-commit`（只更新文件）、`--no-covers`（不下载缺失封面）、`-m "..."`（自定义提交说明）。
+
+也可以分步执行：
 
 1. 把新的歌单导出为 CSV，替换 `data/playlist.csv`。列名需要是：`歌曲名,艺术家,专辑名`。
 2. 抓取风格与平台信息：
