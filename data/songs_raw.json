@@ -1,5 +1,152 @@
 [
  {
+  "title": "Real Life",
+  "artist": "Gill Chang、Aviella",
+  "album": "Gill Chang最佳专辑",
+  "meta": {
+   "matched": true,
+   "source": "qq",
+   "score": 1.081,
+   "title": "Real Life",
+   "artists": [
+    "Gill Chang",
+    "Aviella"
+   ],
+   "album": "Gill Chang最佳专辑",
+   "albummid": "002WkQg41QIJFb",
+   "songmid": "002wYhvd2ycrdw",
+   "cover": "https://y.gtimg.cn/music/photo_new/T002R300x300M000002WkQg41QIJFb.jpg",
+   "genre": "流行",
+   "language": "国语",
+   "genre_id": null,
+   "album_date": "2021-02-23",
+   "company": "Lele Music",
+   "duration": "3:03"
+  }
+ },
+ {
+  "title": "SLOW MOTION (CASTLE. Remix)",
+  "artist": "Jonah Marais、Castle.",
+  "album": "SLOW MOTION REMIXES",
+  "meta": {
+   "matched": true,
+   "source": "qq",
+   "score": 1.081,
+   "title": "SLOW MOTION",
+   "artists": [
+    "Jonah Marais",
+    "Castle."
+   ],
+   "album": "SLOW MOTION REMIXES",
+   "albummid": "002TrXEh2LTOA1",
+   "songmid": "0030O5BI3YiQ3n",
+   "cover": "https://y.gtimg.cn/music/photo_new/T002R300x300M000002TrXEh2LTOA1.jpg",
+   "genre": "Dance 舞曲",
+   "language": "英语",
+   "genre_id": null,
+   "album_date": "2025-02-28",
+   "company": "Young & Optimistic",
+   "duration": "3:06"
+  }
+ },
+ {
+  "title": "Thank You",
+  "artist": "Dido",
+  "album": "No Angel",
+  "meta": {
+   "matched": true,
+   "source": "qq",
+   "score": 1.18,
+   "title": "Thank You",
+   "artists": [
+    "Dido"
+   ],
+   "album": "No Angel",
+   "albummid": "000oxDBo2WWlT6",
+   "songmid": "004Gw9X03mxhi6",
+   "cover": "https://y.gtimg.cn/music/photo_new/T002R300x300M000000oxDBo2WWlT6.jpg",
+   "genre": "Pop 流行",
+   "language": "英语",
+   "genre_id": null,
+   "album_date": "1999-06-01",
+   "company": "索尼音乐",
+   "duration": "3:38"
+  }
+ },
+ {
+  "title": "Hero",
+  "artist": "Cash Cash、Christina Perri",
+  "album": "Blood, Sweat & 3 Years",
+  "meta": {
+   "matched": true,
+   "source": "qq",
+   "score": 1.081,
+   "title": "Hero",
+   "artists": [
+    "Cash Cash",
+    "Christina Perri"
+   ],
+   "album": "Blood, Sweat & 3 Years",
+   "albummid": "002Zlt8g2g5WNw",
+   "songmid": "001mk4d31MXYqW",
+   "cover": "https://y.gtimg.cn/music/photo_new/T002R300x300M000002Zlt8g2g5WNw.jpg",
+   "genre": "Dance 舞曲",
+   "language": "英语",
+   "genre_id": null,
+   "album_date": "2016-06-24",
+   "company": "华纳唱片",
+   "duration": "3:17"
+  }
+ },
+ {
+  "title": "DON'T BE AFRAID",
+  "artist": "Elliott Yamin",
+  "album": "Best for You",
+  "meta": {
+   "matched": true,
+   "source": "qq",
+   "score": 1.18,
+   "title": "DON'T BE AFRAID",
+   "artists": [
+    "Elliott Yamin"
+   ],
+   "album": "Best for You",
+   "albummid": "001m4PKA1vmwWC",
+   "songmid": "0017Pgfs1ijmIx",
+   "cover": "https://y.gtimg.cn/music/photo_new/T002R300x300M000001m4PKA1vmwWC.jpg",
+   "genre": "流行",
+   "language": "英语",
+   "genre_id": null,
+   "album_date": "2013-03-14",
+   "company": "爱贝克思",
+   "duration": "4:03"
+  }
+ },
+ {
+  "title": "New Soul",
+  "artist": "Vox Angeli",
+  "album": "Irlande",
+  "meta": {
+   "matched": true,
+   "source": "qq",
+   "score": 1.18,
+   "title": "New Soul",
+   "artists": [
+    "Vox Angeli"
+   ],
+   "album": "Irlande",
+   "albummid": "003yvQIm02Txx0",
+   "songmid": "002iO6dw4163ne",
+   "cover": "https://y.gtimg.cn/music/photo_new/T002R300x300M000003yvQIm02Txx0.jpg",
+   "genre": "Other 其他",
+   "language": "法语",
+   "genre_id": null,
+   "album_date": "2010-12-06",
+   "company": "索尼音乐",
+   "duration": "3:20"
+  }
+ },
+ {
   "title": "Cupid (Explicit)",
   "artist": "D$B Breezy、Dre 1x",
   "album": "May 11th (Explicit)",
@@ -6345,14 +6492,16 @@
  },
  {
   "title": "凑热闹",
-  "artist": "BY2",
+  "artist": "BY2、林俊杰",
   "album": "超人气女组合",
   "meta": {
    "matched": true,
-   "score": 1.062,
+   "source": "qq",
+   "score": 0.963,
    "title": "凑热闹",
    "artists": [
-    "BY2"
+    "BY2",
+    "林俊杰"
    ],
    "album": "成人礼",
    "albummid": "001V8OuV35LJe5",
@@ -6362,7 +6511,8 @@
    "language": "国语",
    "genre_id": null,
    "album_date": "2010-04-09",
-   "company": "海蝶音乐"
+   "company": "海蝶音乐",
+   "duration": "4:02"
   }
  },
  {

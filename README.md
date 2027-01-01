@@ -1,49 +1,59 @@
 # LinSifan 喜欢的音乐
 
-> 431 首循环播放的私藏，按风格收好。
+> 437 首循环播放的私藏，按风格收好。
 
-![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-online-b8442e?style=flat-square)
-![Songs](https://img.shields.io/badge/songs-431-12110f?style=flat-square)
-![Genres](https://img.shields.io/badge/genres-8-12110f?style=flat-square)
-![Vanilla JS](https://img.shields.io/badge/vanilla-JS-12110f?style=flat-square)
+![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-online-816d70?style=flat-square)
+![Songs](https://img.shields.io/badge/songs-437-1c1c1c?style=flat-square)
+![Genres](https://img.shields.io/badge/genres-8-1c1c1c?style=flat-square)
+![Vanilla JS](https://img.shields.io/badge/vanilla-JS-1c1c1c?style=flat-square)
 
 **在线访问：<https://tuxlin123233.github.io/my-play-list/>**
 
-> 私人唱片档案 · 431 首 · 8 种风格。深色黑胶与浅色纸白两套主题，无渐变。
+> 一本编辑杂志风的私人唱片档案 · 437 首 · 8 个栏目。暖米纸、衬线标题、发丝线，没有渐变和阴影。
 
 <p align="center">
-  <img src="docs/preview-dark.jpg" alt="深色黑胶主题桌面预览" width="100%">
+  <img src="docs/preview-cover.jpg" alt="封面故事桌面预览" width="100%">
 </p>
 
 ## 关于
 
-这是把个人歌单做成的一本静态「私人唱片档案」。原始歌单 437 条收藏，去重后得到 431 首歌；按风格重新分类，并为每首歌准备了专辑封面、时长和音乐平台入口。界面走黑胶杂志 / 私人档案感：暖纸与炭黑两套主题、衬线标题、mono 编号、细线分隔，没有渐变和光晕。
+这是把个人歌单做成的一本静态「私人唱片档案」：有报头、有封面故事、有目录、有曲目页和封底。原始歌单 443 条收藏，按「歌名 + 艺术家」去重后得到 437 首歌；按风格重新分类，并为每首歌准备了专辑封面、时长和音乐平台入口。
+
+界面走编辑杂志风：暖米纸 `#f9f8f6` 打底，只剩一个墨黑 `#1c1c1c` 与一层石墨灰；层次靠留白、字距和 1px 发丝线建立，不用圆角、阴影与渐变。全站唯一的暖色是陈玫 `#816d70`，只出现在选中态与引号上。
 
 整个网站没有后端，也不依赖前端框架，所有数据在构建时生成，直接部署在 GitHub Pages。
 
 ## 功能
 
-- 431 首歌，8 种风格分类
-- 搜索歌名、艺术家、专辑
-- 按风格筛选，按歌名 / 艺术家 / 专辑 / 时长排序
-- 网格 / 列表两种视图
+- 437 首歌，8 种风格栏目
+- 报头：卷号、期号、吸顶导航与 1px 阅读进度线
+- 封面故事：随机取一首歌做「本期封面」，点「换一首」翻页换片
+- 目录：带点线导引的栏目页，点任意一行跳到该栏；悬停反色
+- 搜索歌名、艺术家、专辑；按歌名 / 艺术家 / 专辑 / 时长排序
+- 网格 / 列表两种视图；列表行悬停整行反色
 - 随机一首，打开歌曲详情
-- 深色黑胶 / 浅色纸白两套主题，自动记住选择
-- 无渐变、扁平、杂志感的编辑排版
-- 唱片档案动效：入场、滚动淡入、NOW SPINNING 换片、弹窗与 hover，尊重系统减少动态偏好
-- 一键跳转 QQ 音乐 / 网易云音乐搜索
-- 手机端适配，封面懒加载
+- 歌曲详情：编号、专辑、语言、时长、平台入口、分享链接
+- 单曲分享链接（`?song=042`）、原生分享 / 一键复制链接
+- 听音设备：EDIFIER AtomBuds Plus 与 W820NB 三金标版
+- 内页：这份档案是怎么做的（收歌 / 分栏 / 入档）
+- 动效：首屏入场、翻页换片、滚动淡入、下划线展开，尊重系统减少动态偏好
 - 「其它网站」入口：重力 2048、一事一练、像素小镇、像素画网站、零食柜与 GitHub
-- 听音设备：EDIFIER AtomBuds Plus 与 W820NB 三金标版（只记日常用途，不堆参数）
-- 单曲分享链接（`?song=031`）、原生分享 / 一键复制链接
 - 1200×630 OG 分享卡片，发社交平台时有封面
-- 页脚显示最后更新日期
+- 手机端适配，封面懒加载
 
 ## 界面预览
 
 <p align="center">
-  <img src="docs/preview-light.jpg" alt="浅色纸白列表视图" width="72%">
-  <img src="docs/preview-mobile.jpg" alt="手机端预览" width="22%">
+  <img src="docs/preview-contents.jpg" alt="目录页" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/preview-collection.jpg" alt="曲目网格视图" width="72%">
+  <img src="docs/preview-mobile.jpg" alt="手机端封面" width="22%">
+</p>
+
+<p align="center">
+  <img src="docs/preview-list.jpg" alt="列表视图" width="72%">
 </p>
 
 <p align="center">
@@ -54,13 +64,12 @@
   <img src="assets/og-cover.jpg" alt="分享卡片" width="100%">
 </p>
 
-
 ## 风格分布
 
 | 风格 | 数量 |
 | --- | ---: |
-| 流行 | 222 |
-| 电子 / 舞曲 | 100 |
+| 流行 | 226 |
+| 电子 / 舞曲 | 102 |
 | 摇滚 / 另类 | 52 |
 | 嘻哈 / R&B | 28 |
 | 原声 / ACG | 21 |
@@ -80,8 +89,8 @@
 ## 技术栈
 
 - 原生 HTML / CSS / JavaScript，无框架、无构建步骤
-- 封面：酷我音乐，下载后统一转为 320×320 WebP
-- 风格 / 语言：QQ 音乐
+- 封面：酷我音乐与 QQ 音乐，下载后统一转为 320×320 WebP
+- 风格 / 语言：QQ 音乐（网易云音乐兜底）
 - 部署：GitHub Pages
 
 ## 项目结构
@@ -95,7 +104,9 @@
 ├── js/
 │   ├── app.js
 │   └── data.js
-├── covers/                 # 431 张本地封面
+├── covers/                 # 437 张本地封面
+├── assets/
+│   └── og-cover.jpg        # 1200×630 分享卡片
 ├── data/
 │   ├── playlist.csv        # 原始歌单
 │   ├── songs_raw.json      # QQ 音乐抓取结果

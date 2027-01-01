@@ -11,6 +11,8 @@ Run:
 """
 import argparse
 import csv
+import datetime
+import hashlib
 import io
 import json
 import os
@@ -81,6 +83,12 @@ MANUAL_GENRE = {
     ("take me hand", "daishi dance、cécile corbel"): "电子 / 舞曲",
     ("rain", "the one outs、chromatics、metrik、feint"): "电子 / 舞曲",
     ("catch my breath (0.8x)", "snc"): "流行",
+    ("claude小曲(deep house)", "arabella vaughn"): "电子 / 舞曲",
+    ("claude小曲 (纯享版)", "isq、yyyu、la mer"): "流行",
+    ("vibe知识大赏 (claude开智小曲)", "dj阿贝贝"): "流行",
+    ("claude小曲2.0", "陈少"): "流行",
+    ("claude (算法小曲)", "无人给买小蛋糕、琛子不爱下雨天"): "流行",
+    ("new soul", "vox angeli"): "流行",
 }
 
 MANUAL_LANGUAGE = {
@@ -163,19 +171,33 @@ def language_for(raw_language: str, key) -> str:
     return raw_language or ""
 
 
+def normalize_duration(value: str) -> str:
+    match = re.match(r"^(\d+):(\d{2})$", str(value or "").strip())
+    if not match:
+        return ""
+    return f"{int(match.group(1))}:{match.group(2)}"
+
+
+def cover_stem(title: str, artist: str) -> str:
+    """Stable cover filename derived from song identity, not list position."""
+    raw = norm_key(title) + "\x1f" + norm_key(artist)
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:12]
+
+
 def qq_urls(title: str, artist: str, meta: dict):
     query = f"{title} {artist}"
     search = "https://y.qq.com/n/ryqq/search?w=" + urllib.parse.quote(query)
-    netease = (
+    netease_search = (
         "https://music.163.com/#/search/m/?s="
         + urllib.parse.quote(query)
         + "&type=1"
     )
     score = meta.get("score", 0) or 0
     songmid = meta.get("songmid") or ""
-    if songmid and score >= 0.9:
-        return f"https://y.qq.com/n/ryqq/songDetail/{songmid}", netease
-    return search, netease
+    qq = f"https://y.qq.com/n/ryqq/songDetail/{songmid}" if songmid and score >= 0.9 else search
+    netease_id = meta.get("netease_id")
+    netease = f"https://music.163.com/#/song?id={netease_id}" if netease_id else netease_search
+    return qq, netease
 
 
 def load_kuwo():
@@ -228,7 +250,7 @@ def build_songs():
                 "album": album or display(meta.get("album", "")),
                 "genre": genre,
                 "language": language,
-                "duration": k.get("duration", ""),
+                "duration": normalize_duration(k.get("duration") or meta.get("duration") or ""),
                 "cover": cover,
                 "coverRemote": cover_remote,
                 "qqUrl": qq_url,
@@ -249,7 +271,7 @@ def build_songs():
     data = {
         "title": "LinSifan 喜欢的音乐",
         "owner": "TuxLin123233",
-        "updated": "2026-11-22",
+        "updated": datetime.date.today().isoformat(),
         "songs": songs,
         "genres": genres,
         "stats": {
@@ -265,14 +287,16 @@ def build_songs():
 def download_one(song: dict):
     cover_dir = COVER_DIR
     ext = ".webp"
-    dest = cover_dir / f'{song["id"]}{ext}'
+    stem = cover_stem(song["title"], song["artist"])
+    dest = cover_dir / f"{stem}{ext}"
     if dest.exists() and dest.stat().st_size > 1000:
         return song["id"], f"covers/{dest.name}"
 
     url = song.get("coverRemote") or ""
     if not url:
         return song["id"], None
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": "https://y.qq.com/"})
+    referer = "https://music.163.com/" if "126.net" in url else "https://y.qq.com/"
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": referer})
     with urllib.request.urlopen(req, timeout=30) as resp:
         payload = resp.read()
     if Image is None:

@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Fetch cover art and genre metadata from QQ Music for the playlist CSV.
+"""Fetch cover art and genre metadata for the playlist CSV.
+
+Sources:
+  - QQ Music (smartbox search + single-song detail + album info) for genre,
+    language and cover art.
+  - NetEase Cloud Music as a fallback for songs QQ Music does not carry.
 
 Usage:
     python3 fetch_metadata.py
@@ -11,7 +16,6 @@ import csv
 import json
 import os
 import re
-import sys
 import time
 import unicodedata
 import urllib.parse
@@ -22,22 +26,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CSV_PATH = ROOT / "data" / "playlist.csv"
-if not CSV_PATH.exists():
-    candidates = sorted(Path("/home/tux/Downloads").glob("lx_list_*.csv"))
-    if candidates:
-        CSV_PATH = candidates[-1]
 CACHE_PATH = ROOT / "data" / "metadata_cache.json"
 OUT_PATH = ROOT / "data" / "songs_raw.json"
-WORKERS = 6
+WORKERS = 5
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
-HEADERS = {"User-Agent": UA, "Referer": "https://y.qq.com/"}
+QQ_HEADERS = {"User-Agent": UA, "Referer": "https://y.qq.com/"}
+NETEASE_HEADERS = {"User-Agent": UA, "Referer": "https://music.163.com/"}
 
 NOISE_RE = re.compile(
     r"(feat\.?|ft\.?|featuring|explicit|remaster(ed)?|live|acoustic|"
     r"instrumental|remix|edit|version|demo|cover|翻唱|伴奏|现场|纯音乐)",
     re.I,
 )
+BRACKET_RE = re.compile(r"[\(（\[【][^\)）\]】]*[\)）\]】]")
+ARTIST_SPLIT_RE = re.compile(r"\s*(?:[/、,，&＆+·]|\bfeat\.?\b|\bft\.?\b)\s*", re.I)
 
 
 def norm(s: str) -> str:
@@ -65,11 +68,25 @@ def sim(a: str, b: str) -> float:
     return ratio
 
 
-def http_json(url: str, tries: int = 4):
+def split_artists(value: str):
+    return [part for part in (p.strip() for p in ARTIST_SPLIT_RE.split(value or "")) if part]
+
+
+def fmt_duration(seconds) -> str:
+    try:
+        total = int(round(float(seconds)))
+    except (TypeError, ValueError):
+        return ""
+    if total <= 0:
+        return ""
+    return f"{total // 60}:{total % 60:02d}"
+
+
+def http_json(url: str, headers: dict, tries: int = 4):
     last = None
     for attempt in range(tries):
         try:
-            req = urllib.request.Request(url, headers=HEADERS)
+            req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=20) as resp:
                 raw = resp.read().decode("utf-8", "replace")
                 if raw.startswith("callback("):
@@ -77,27 +94,76 @@ def http_json(url: str, tries: int = 4):
                 return json.loads(raw)
         except Exception as exc:  # noqa: BLE001
             last = exc
-            time.sleep(0.6 * (attempt + 1))
+            time.sleep(0.5 * (attempt + 1))
     raise last  # type: ignore[misc]
 
 
-def search_qq(title: str, artist: str):
-    queries = [f"{title} {artist}", title]
-    seen = set()
-    for q in queries:
-        url = "https://c.y.qq.com/soso/fcgi-bin/client_search_cp?" + urllib.parse.urlencode(
-            {"p": 1, "n": 8, "w": q, "format": "json"}
-        )
-        try:
-            data = http_json(url)
-        except Exception:
+# ---------- QQ Music ----------
+
+
+def smartbox_items(key: str):
+    url = "https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg?" + urllib.parse.urlencode(
+        {"key": key, "format": "json"}
+    )
+    try:
+        data = http_json(url, QQ_HEADERS)
+    except Exception:
+        return []
+    return (((data.get("data") or {}).get("song") or {}).get("itemlist")) or []
+
+
+def qq_candidates(row):
+    title = row["歌曲名"]
+    artist = row["艺术家"]
+    bare = BRACKET_RE.sub(" ", title).strip()
+    queries = [f"{title} {artist}", title, bare, f"{bare} {artist}"]
+    seen, out = set(), []
+    for query in queries:
+        if not query.strip():
             continue
-        songs = ((data.get("data") or {}).get("song") or {}).get("list") or []
-        for song in songs:
-            mid = song.get("songmid")
-            if mid and mid not in seen:
-                seen.add(mid)
-                yield song
+        for item in smartbox_items(query):
+            mid = item.get("mid")
+            if not mid or mid in seen:
+                continue
+            seen.add(mid)
+            out.append(item)
+            if len(out) >= 6:
+                return out
+    return out
+
+
+def rough_match(row, item) -> bool:
+    title = clean_title(row["歌曲名"])
+    cand_title = clean_title(item.get("name", ""))
+    if title and cand_title and (
+        title == cand_title or title in cand_title or cand_title in title or sim(title, cand_title) >= 0.6
+    ):
+        return True
+    artist = norm(row["艺术家"])
+    for name in split_artists(item.get("singer", "")):
+        if sim(artist, norm(name)) >= 0.6:
+            return True
+    return False
+
+
+def song_detail(mid: str):
+    url = "https://c.y.qq.com/v8/fcg-bin/fcg_play_single_song.fcg?" + urllib.parse.urlencode(
+        {"songmid": mid, "format": "json"}
+    )
+    try:
+        data = http_json(url, QQ_HEADERS).get("data") or []
+    except Exception:
+        return None
+    return data[0] if data else None
+
+
+def artist_sim(row, song) -> float:
+    """How well the candidate's singers match the CSV artist string."""
+    artist = norm(row["艺术家"])
+    if not artist:
+        return 1.0
+    singers = [norm(s.get("name", "")) for s in song.get("singer") or []]
+    return max([sim(artist, singer) for singer in singers] + [0.0])
 
 
 def score_song(row, song) -> float:
@@ -131,18 +197,6 @@ def score_song(row, song) -> float:
     return score
 
 
-def match(row):
-    best = None
-    best_score = 0.0
-    for song in search_qq(row["歌曲名"], row["艺术家"]):
-        s = score_song(row, song)
-        if s > best_score:
-            best, best_score = song, s
-    if best and best_score >= 0.58:
-        return best, best_score
-    return None, best_score
-
-
 def album_info(albummid: str):
     if not albummid:
         return {}
@@ -151,33 +205,145 @@ def album_info(albummid: str):
         + urllib.parse.urlencode({"albummid": albummid, "format": "json"})
     )
     try:
-        data = http_json(url)
-        return data.get("data") or {}
+        return http_json(url, QQ_HEADERS).get("data") or {}
     except Exception:
         return {}
 
 
+def match_qq(row):
+    best = None
+    best_score = 0.0
+    for item in qq_candidates(row):
+        if not rough_match(row, item):
+            continue
+        detail = song_detail(item["mid"])
+        if not detail:
+            continue
+        album = detail.get("album") or {}
+        song = {
+            "songmid": item["mid"],
+            "songname": detail.get("name") or item.get("name", ""),
+            "singer": [{"name": s.get("name", "")} for s in detail.get("singer") or []],
+            "albumname": album.get("name", ""),
+            "albummid": album.get("mid", ""),
+            "interval": detail.get("interval") or 0,
+        }
+        score = score_song(row, song)
+        # A same-title cover by another artist is not a match.
+        if artist_sim(row, song) < 0.55:
+            continue
+        if score > best_score:
+            best, best_score = song, score
+    if best and best_score >= 0.58:
+        return best, best_score
+    return None, best_score
+
+
+# ---------- NetEase Cloud Music fallback ----------
+
+
+def netease_search(query: str, limit: int = 6):
+    url = "https://music.163.com/api/search/get/web?" + urllib.parse.urlencode(
+        {"s": query, "type": 1, "limit": limit, "offset": 0}
+    )
+    try:
+        data = http_json(url, NETEASE_HEADERS)
+    except Exception:
+        return []
+    return ((data.get("result") or {}).get("songs")) or []
+
+
+def netease_detail(song_id: int):
+    url = f"https://music.163.com/api/song/detail/?id={song_id}&ids=%5B{song_id}%5D"
+    try:
+        songs = http_json(url, NETEASE_HEADERS).get("songs") or []
+    except Exception:
+        return None
+    return songs[0] if songs else None
+
+
+def match_netease(row):
+    title = row["歌曲名"]
+    artist = row["艺术家"]
+    bare = BRACKET_RE.sub(" ", title).strip()
+    seen, best, best_score = set(), None, 0.0
+    for query in (f"{title} {artist}", title, bare):
+        if not query.strip():
+            continue
+        for item in netease_search(query):
+            song_id = item.get("id")
+            if not song_id or song_id in seen:
+                continue
+            seen.add(song_id)
+            song = {
+                "songname": item.get("name", ""),
+                "singer": [{"name": a.get("name", "")} for a in item.get("artists") or []],
+                "albumname": (item.get("album") or {}).get("name", ""),
+                "id": song_id,
+                "duration": item.get("duration") or 0,
+            }
+            score = score_song(row, song)
+            if artist_sim(row, song) < 0.55:
+                continue
+            if score > best_score:
+                best, best_score = song, score
+    if best and best_score >= 0.62:
+        return best, best_score
+    return None, best_score
+
+
+# ---------- per-row processing ----------
+
+
 def process(row):
     key = f'{row["歌曲名"]}\u0001{row["艺术家"]}'
-    song, score = match(row)
-    if not song:
-        return key, {"matched": False, "score": round(score, 3)}
-    info = album_info(song.get("albummid", ""))
-    albummid = song.get("albummid", "")
+
+    song, score = match_qq(row)
+    if song:
+        info = album_info(song.get("albummid", ""))
+        albummid = song.get("albummid", "")
+        return key, {
+            "matched": True,
+            "source": "qq",
+            "score": round(score, 3),
+            "title": song.get("songname", ""),
+            "artists": [s.get("name", "") for s in song.get("singer") or []],
+            "album": song.get("albumname", ""),
+            "albummid": albummid,
+            "songmid": song.get("songmid", ""),
+            "cover": f"https://y.gtimg.cn/music/photo_new/T002R300x300M000{albummid}.jpg" if albummid else "",
+            "genre": info.get("genre", ""),
+            "language": info.get("lan", ""),
+            "genre_id": info.get("genre_id"),
+            "album_date": info.get("aDate", ""),
+            "company": (info.get("company_new") or {}).get("name", ""),
+            "duration": fmt_duration(song.get("interval")),
+        }
+
+    ne_song, ne_score = match_netease(row)
+    if ne_song:
+        detail = netease_detail(ne_song["id"])
+        album = (detail or {}).get("album") or {}
+        cover = album.get("picUrl", "")
+        if cover.startswith("http://"):
+            cover = "https://" + cover[len("http://"):]
+        return key, {
+            "matched": True,
+            "source": "netease",
+            "score": round(ne_score, 3),
+            "title": ne_song.get("songname", ""),
+            "artists": [s.get("name", "") for s in ne_song.get("singer") or []],
+            "album": ne_song.get("albumname", ""),
+            "netease_id": ne_song["id"],
+            "cover": cover,
+            "genre": "",
+            "language": "",
+            "duration": fmt_duration(((detail or {}).get("duration") or ne_song.get("duration") or 0) / 1000),
+        }
+
     return key, {
-        "matched": True,
-        "score": round(score, 3),
-        "title": song.get("songname", ""),
-        "artists": [s.get("name", "") for s in song.get("singer") or []],
-        "album": song.get("albumname", ""),
-        "albummid": albummid,
-        "songmid": song.get("songmid", ""),
-        "cover": f"https://y.gtimg.cn/music/photo_new/T002R300x300M000{albummid}.jpg" if albummid else "",
-        "genre": info.get("genre", ""),
-        "language": info.get("lan", ""),
-        "genre_id": info.get("genre_id"),
-        "album_date": info.get("aDate", ""),
-        "company": (info.get("company_new") or {}).get("name", ""),
+        "matched": False,
+        "score": round(max(score, ne_score), 3),
     }
 
 
@@ -212,12 +378,15 @@ def main():
             try:
                 k, result = fut.result()
                 cache[k] = result
+                if result.get("matched"):
+                    print(f'  ok  {row["歌曲名"]} — {row["艺术家"]} [{result.get("source")}] {result.get("score")}', flush=True)
+                else:
+                    print(f'  --  {row["歌曲名"]} — {row["艺术家"]} unmatched', flush=True)
             except Exception as exc:  # noqa: BLE001
                 print("ERR", row["歌曲名"], repr(exc)[:120], flush=True)
                 cache[key] = {"matched": False, "error": repr(exc)[:200]}
             done += 1
             if done % 10 == 0 or done == len(pending):
-                print(f"  {done}/{len(pending)}", flush=True)
                 with open(CACHE_PATH, "w", encoding="utf-8") as f:
                     json.dump(cache, f, ensure_ascii=False, indent=1)
 
